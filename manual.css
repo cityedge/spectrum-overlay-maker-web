@@ -1,0 +1,19 @@
+:root{color-scheme:dark;font:16px/1.75 "Segoe UI","Yu Gothic UI",sans-serif;color:#edf2f0;background:#101314}
+*{box-sizing:border-box}
+body{max-width:58rem;margin:auto;padding:clamp(16px,4vw,48px)}
+header{border-bottom:2px solid #71edba;padding-bottom:1rem}
+h1,h2,h3{line-height:1.35;text-wrap:balance}
+h1{font-size:clamp(1.7rem,5vw,2.6rem);margin:1.2rem 0 .4rem}
+h2{margin:2.5rem 0 .8rem;border-bottom:1px solid #54605c;padding-bottom:.45rem}
+h3{font-size:1.12rem;margin:1.4rem 0 .45rem}
+header p,figcaption,footer{color:#b1c2ba}
+a{color:#73ebbc;text-underline-offset:.2em}a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+nav{background:#1a201e;border:1px solid #3c4943;border-radius:.6rem;padding:1rem 1.4rem}
+nav ol{columns:2;column-gap:2.5rem;margin:.5rem 0 0}
+ol,ul{padding-left:1.65rem}li{margin:.35rem 0}nav li{break-inside:avoid}
+figure{margin:1.2rem 0}img{width:100%;height:auto;display:block;border:1px solid #46504c;border-radius:6px}figcaption{font-size:.9rem;margin-top:.4rem}
+table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #3b4641;padding:.55rem .7rem;overflow-wrap:anywhere}
+th{background:#202923}td:first-child{width:26%}code{font-size:.92em;overflow-wrap:anywhere}
+dt{font-weight:650;margin-top:1em}dd{margin:.25em 0 1em}footer{border-top:1px solid #54605c;padding-top:1rem;margin-top:2rem}
+@media(max-width:600px){nav ol{columns:1}td:first-child{width:34%}th,td{padding:.4rem}}
+@media print{:root{color-scheme:light;color:#111;background:white}body{max-width:none;padding:0}nav,footer{display:none}a{color:inherit}th{background:#eee}header p,figcaption{color:#444}h2,h3{break-after:avoid}}

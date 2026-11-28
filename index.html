@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spectrum Overlay Maker Web</title>
+<meta name="application-version" content="1.0.0">
+<meta name="description" content="音源に合わせて動く矩形スペクトラムをプレビューし、動画編集用のMP4とマットを書き出すブラウザアプリ。">
+<link rel="stylesheet" href="studio.css"></head>
+<body><header><h1><i class="mark" aria-hidden="true"><b></b><b></b><b></b><b></b></i>Spectrum Overlay Maker Web</h1>
+<div class="langs"><button id="ja" aria-pressed="true" lang="ja">日本語</button><button id="en" aria-pressed="false" lang="en">English</button></div></header>
+<main><section class="workspace"><div class="heading"><h2 data-en="Preview">プレビュー</h2><span class="rule"></span><output id="resolution">768 × 128</output></div>
+<div class="preset-bar">
+<label for="preset" data-en="Preset">プリセット</label><select id="preset"></select>
+<button id="savePreset" data-en="Save as…">名前を付けて保存…</button><button id="deletePreset" disabled data-en="Delete">削除</button>
+</div>
+<div class="monitor" id="dropArea"><canvas id="screen" width="768" height="128" aria-label="Spectrum preview"></canvas><span id="dropHint" data-en="Drop audio here">音源をここにドロップ</span><span id="clock" hidden>00:00.000 / 00:00.000</span></div>
+<div class="transport"><div class="loop-times"><label><span data-en="Loop start (s)">開始 (秒)</span><input id="from" type="number" min="0" value="0" step=".1"></label>
+<label><span data-en="End (s)">終了 (秒)</span><input id="to" type="number" min="0" value="0" step=".1"></label></div>
+<button class="primary" id="play" disabled>▶ 再生</button><button id="loop" aria-pressed="false" data-en="↻ Loop">↻ ループ</button></div>
+<input aria-label="再生位置 / Seek" id="seek" type="range" min="0" max="0" step=".001" value="0" disabled>
+<div class="monitor-volume"><label for="volume" data-en="Preview volume">試聴音量</label><input id="volume" type="range" min="0" max="1" step=".01" value="1"><span class="readout" id="volumeValue">100%</span><button id="mute" aria-pressed="false" data-en="Mute">ミュート</button></div>
+<div class="source"><strong data-en="Source">ソース</strong><label class="file"><span data-en="Select audio…">音源を選択…</span><input type="file" id="source" accept=".wav,.mp3,.m4a,.mp4"></label>
+<span class="filename" id="filename">WAV / MP3 / M4A</span></div><div class="status" id="status" role="status"></div>
+<button type="button" id="fixSize" hidden data-en="Check dimensions in Layout">「レイアウト」で寸法を確認</button>
+<dialog id="presetDialog" aria-labelledby="presetHeading"><form id="presetForm">
+<h2 id="presetHeading" data-en="Save preset">プリセットを保存</h2>
+<label for="presetName" data-en="Preset name">プリセット名</label><input id="presetName" type="text" required maxlength="80" autocomplete="off">
+<div id="presetError" role="alert"></div><div class="dialog-actions"><button type="button" id="cancelPreset" data-en="Cancel">キャンセル</button><button class="primary" type="submit" data-en="Save">保存</button></div>
+</form></dialog>
+</section><aside data-settings><div class="heading"><h2 id="settingsTitle" data-en="Spectrum settings">スペクトラム設定</h2><span class="rule"></span></div>
+<div class="settings-tabs" role="tablist" aria-labelledby="settingsTitle">
+<button role="tab" id="lookTab" aria-controls="lookPanel" aria-selected="true" data-en="Look">外観</button>
+<button role="tab" id="layoutTab" aria-controls="layoutPanel" aria-selected="false" tabindex="-1" data-en="Layout">レイアウト</button>
+<button role="tab" id="motionTab" aria-controls="motionPanel" aria-selected="false" tabindex="-1" data-en="Motion">動き</button>
+<button role="tab" id="analysisTab" aria-controls="analysisPanel" aria-selected="false" tabindex="-1" data-en="Analysis">解析</button>
+</div>
+<div role="tabpanel" id="lookPanel" aria-labelledby="lookTab">
+<fieldset><legend data-en="Bars">バー設定</legend>
+<label><span data-en="Display">表示モード</span><select id="mode"><option value="bar" data-en="Bars">通常バー</option><option value="led">LED</option></select></label>
+<div id="ledLayout" hidden>
+<label><span data-en="LED segments">LED分割数</span><input id="ledSegments" type="number" min="1" max="64" step="1" value="16"></label>
+<label><span data-en="Segment gap (px)">ギャップ (px)</span><input id="ledGap" type="number" min="0" max="64" step="1" value="2"></label>
+</div>
+<label><span data-en="Bar count">バー数</span><select id="bars"></select></label>
+<label><span data-en="Width">バー幅</span><span class="slider"><input id="width" type="range" min=".1" max="1" value=".70" step=".01"><span class="readout" id="widthValue" aria-hidden="true">70%</span></span></label>
+<label><span data-en="Corner radius">角の丸み</span><input id="radius" type="number" min="0" max="30" value="1"></label>
+<label class="check"><input id="dual" type="checkbox"><span data-en="Mirror vertically">上下に表示</span></label>
+<label><span data-en="Peak markers">ピーク片</span><select id="lookPeakMode"></select></label></fieldset>
+<fieldset><legend data-en="Color &amp; scroll">カラーとスクロール</legend>
+<label class="color-mode"><span data-en="Color mode">色モード</span><select id="colorMode"><option value="vertical" data-en="Vertical gradient">縦グラデーション</option><option value="band" data-en="Band gradient">帯域グラデーション</option><option value="loop_band" data-en="Looped band gradient">ループ帯域グラデーション</option></select></label>
+<div class="colors">
+<label><span id="lowLabel">下側</span><input type="color" id="low" value="#20e2b1"></label><label><span id="highLabel">上側</span><input type="color" id="high" value="#80ffff"></label><select id="gradientEnd" aria-label="縦グラデーションの終点"><option value="tip" data-en="Bar tip">バー先端</option><option value="area" data-en="Area edge">領域上端</option></select></div>
+<label><span data-en="Band scroll">帯域スクロール</span><select id="scrollMode"><option value="none" data-en="Off">なし</option><option value="left" data-en="Left">左</option><option value="right" data-en="Right">右</option></select></label>
+<label><span data-en="Frames per step">シフト間隔 (フレーム)</span><select id="scrollStep" disabled><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
+<label><span data-en="Opacity">不透明度</span><span class="slider"><input type="range" id="opacity" min="0" max="1" step=".01" value="1"><span class="readout" id="opacityValue" aria-hidden="true">100%</span></span></label>
+<label><span id="edgeGlowLabel" data-en="Edge glow">エッジグロー</span><select id="edgeGlow" aria-labelledby="edgeGlowLabel" aria-describedby="glowHint">
+<option value="none" data-en="None">なし</option><option value="light" data-en="Light">薄い</option><option value="standard" data-en="Standard">標準</option><option value="strong" data-en="Strong">濃い</option></select></label>
+<p id="glowHint" hidden data-en="Set opacity to 100% to enable edge glow.">不透明度を100%にするとエッジグローが有効になります。</p></fieldset>
+</div>
+<div role="tabpanel" id="layoutPanel" aria-labelledby="layoutTab" hidden>
+<fieldset><legend data-en="Rectangle size">矩形サイズ</legend>
+<div class="dimension-presets"><label><span data-en="Size preset">サイズプリセット</span><select id="rectSizes"></select></label>
+<button type="button" id="rectAdd" data-en="Add size">寸法を登録</button><button type="button" id="rectRemove" data-en="Remove">削除</button></div>
+<label><span data-en="Width (px)">幅 (px)</span><input id="rectWidth" type="number" min="1" max="4096" step="1" value="768" required aria-describedby="sizeError"></label>
+<label><span data-en="Height (px)">高さ (px)</span><input id="rectHeight" type="number" min="1" max="4096" step="1" value="128" required aria-describedby="sizeError"></label>
+<p id="sizeError" class="field-error" hidden data-en="Enter whole numbers from 1 to 4096 px for width and height.">幅と高さには1～4096 pxの整数を入力してください。</p>
+</fieldset>
+<fieldset><legend data-en="Output options">出力オプション</legend>
+<label><span data-en="Frame rate (fps)">フレームレート (fps)</span><select id="fps"><option>24</option><option selected>30</option><option>60</option></select></label>
+<label class="check"><input type="checkbox" id="whitePng"><span data-en="Include a solid white PNG">合成用の全面白PNGも出力</span></label></fieldset>
+<fieldset><legend data-en="Bar layout">バーの配置</legend>
+<label><span data-en="Side margins (%)">左右余白 (%)</span><input id="sideMargin" type="number" min="0" max="30" step="1" value="3"></label>
+<label><span id="marginLabel" data-en="Bottom margin (%)">下余白 (%)</span><input id="bottomMargin" type="number" min="0" max="30" step="1" value="7"></label>
+<label><span data-en="Maximum bar height (%)">最大バー高 (%)</span><input id="maxHeight" type="number" min="10" max="95" step="1" value="86"></label>
+</fieldset>
+<fieldset id="canvasFields" disabled><legend data-en="Placement canvas">配置用キャンバス</legend>
+<p id="canvasHint" data-en="Select “Place on canvas” under Export to use these settings.">「書き出し」で「キャンバスに配置」を選ぶと有効になります。</p>
+<div class="dimension-presets"><label><span data-en="Size preset">サイズプリセット</span><select id="canvasSizes"></select></label>
+<button type="button" id="canvasAdd" data-en="Add size">寸法を登録</button><button type="button" id="canvasRemove" data-en="Remove">削除</button></div>
+<label><span data-en="Canvas width (px)">キャンバス幅 (px)</span><input id="canvasWidth" type="number" min="1" max="7680" step="1" value="1920" required aria-describedby="canvasError"></label>
+<label><span data-en="Canvas height (px)">キャンバス高 (px)</span><input id="canvasHeight" type="number" min="1" max="7680" step="1" value="1080" required aria-describedby="canvasError"></label>
+<p id="canvasError" class="field-error" hidden data-en="Enter whole numbers from 1 to 7680 px for the canvas dimensions.">キャンバスの幅と高さには1～7680 pxの整数を入力してください。</p>
+<label><span data-en="Anchor">配置基準</span><select id="anchor">
+<option value="top_left" data-en="Top left">左上</option><option value="top" data-en="Top center">上中央</option><option value="top_right" data-en="Top right">右上</option>
+<option value="center_left" data-en="Center left">左中央</option><option value="center" data-en="Center">中央</option><option value="center_right" data-en="Center right">右中央</option>
+<option value="bottom_left" data-en="Bottom left">左下</option><option value="bottom" selected data-en="Bottom center">下中央</option><option value="bottom_right" data-en="Bottom right">右下</option></select></label>
+<label><span data-en="X offset (px)">位置調整 X (px)</span><input type="number" id="offsetX" min="-7680" max="7680" value="0"></label>
+<label><span data-en="Y offset (px)">位置調整 Y (px)</span><input type="number" id="offsetY" min="-7680" max="7680" value="0"></label>
+</fieldset>
+<p id="paddingNote" hidden data-en="H.264 uses even dimensions. The right or bottom edge gains 1 px for each odd output dimension.">H.264の偶数寸法に合わせ、出力の幅が奇数なら右端、高さが奇数なら下端に1 pxの余白が付きます。</p>
+</div>
+<div role="tabpanel" id="motionPanel" aria-labelledby="motionTab" hidden>
+<fieldset aria-describedby="quickMotionHint"><legend data-en="Quick motion settings">動きの簡易設定</legend>
+<label><span data-en="Response speed">反応の速さ</span><select id="responseSpeed">
+<option value="custom" selected disabled data-en="Custom">カスタム</option><option value="slow" data-en="Slow">ゆったり</option><option value="standard" data-en="Standard">標準</option><option value="fast" data-en="Fast">速い</option></select></label>
+<label><span data-en="Bounce strength">上下動の強さ</span><select id="bounceStrength">
+<option value="custom" selected disabled data-en="Custom">カスタム</option><option value="subtle" data-en="Subtle">控えめ</option><option value="standard" data-en="Standard">標準</option><option value="large" data-en="Large">大きい</option></select></label>
+<label><span data-en="Sensitivity">感度</span><select id="sensitivityLevel">
+<option value="custom" selected disabled data-en="Custom">カスタム</option><option value="low" data-en="Low">低め</option><option value="standard" data-en="Standard">標準</option><option value="high" data-en="High">高め</option></select></label>
+<label><span data-en="Motion detail">動きの細かさ</span><select id="motionDetail">
+<option value="custom" selected disabled data-en="Custom">カスタム</option><option value="smooth" data-en="Smooth">なめらか</option><option value="standard" data-en="Standard">標準</option><option value="detailed" data-en="Detailed">細かい</option></select></label>
+<label><span data-en="Height contrast">高低差の出方</span><select id="heightContrast">
+<option value="custom" selected disabled data-en="Custom">カスタム</option><option value="flat" data-en="Flat">フラット</option><option value="standard" data-en="Standard">標準</option><option value="high" data-en="High contrast">メリハリ</option></select></label>
+<p id="quickMotionHint" data-en="Choose an option to apply quick settings. Other custom choices start at Standard.">項目を選ぶと、ほかの「カスタム」は「標準」として簡易設定を適用します。</p>
+</fieldset>
+<fieldset><legend data-en="Peaks">ピーク</legend>
+<label><span data-en="Peak display">ピークの表示方式</span><select id="peakMode">
+<option value="off" data-en="Off">なし</option><option value="marker" selected data-en="Peak markers">ピーク片</option>
+<option value="peaks_only" data-en="Peaks only">ピークのみ</option><option value="peak_bars" data-en="Peaks as bars">ピークをバー化</option></select></label>
+<label><span data-en="Hold (s)">保持 (秒)</span><input type="number" id="hold" value=".15" min="0" max="5" step=".05"></label>
+<label><span data-en="Decay (s)">減衰 (秒)</span><input type="number" id="decay" value=".4" min=".05" max="5" step=".05"></label>
+<label id="normalPeakSize"><span data-en="Peak length (%)">ピーク片の長さ (%)</span><input id="peakLength" type="number" min="1" max="20" step="1" value="4"></label>
+<label id="ledPeakSize" hidden><span data-en="Peak segments">ピーク片のLED区画数</span><input id="peakSegments" type="number" min="1" max="8" step="1" value="1"></label>
+</fieldset>
+<details id="motionNumbers" open><summary data-en="Detailed motion settings">動きの詳細設定</summary>
+<fieldset><legend data-en="Response">応答</legend>
+<label><span data-en="Bar height gamma">バーの高さのガンマ</span><span class="slider"><input type="range" id="gamma" min=".30" max="2" step=".01" value="1"><span class="readout" id="gammaValue" aria-hidden="true">1.00</span></span></label>
+<label><span data-en="Attack">立ち上がり</span><span class="slider"><input type="range" id="attack" min=".01" max="1" step=".01" value=".8"><span class="readout" id="attackValue" aria-hidden="true">80%</span></span></label>
+<label><span data-en="Release">リリース</span><span class="slider"><input type="range" id="release" min=".01" max="1" step=".01" value=".3"><span class="readout" id="releaseValue" aria-hidden="true">30%</span></span></label>
+<label><span data-en="Pulse emphasis">パルス強調</span><span class="slider"><input type="range" id="pulse" min="0" max="1" step=".01" value="0"><span class="readout" id="pulseValue" aria-hidden="true">0%</span></span></label>
+<label><span data-en="Pulse tracking speed">パルス追従速度</span><span class="slider"><input type="range" id="pulseSpeed" min=".01" max=".95" step=".01" value=".25"><span class="readout" id="pulseSpeedValue" aria-hidden="true">25%</span></span></label></fieldset>
+<fieldset><legend data-en="Level mapping">音量と帯域の強弱</legend>
+<label class="wide-select"><span data-en="Level mapping mode">反応方式</span><select id="motionMode"><option value="relative" data-en="Relative (desktop)">相対（デスクトップ版）</option><option value="fixed" data-en="Fixed (original Web)">固定（従来のWeb版）</option></select></label>
+<div id="relativeControls">
+<label><span data-en="Relative range (dB)">相対レンジ (dB)</span><span class="slider"><input id="relativeRange" type="range" min="6" max="60" step="1" value="30"><span class="readout" id="relativeRangeValue" aria-hidden="true">30</span></span></label>
+<label><span data-en="Peak percentile">基準ピークの百分位</span><span class="slider"><input id="peakPercentile" type="range" min="50" max="99.5" step=".5" value="90"><span class="readout" id="peakPercentileValue" aria-hidden="true">90%</span></span></label>
+<label><span data-en="Base cut">ベースカット</span><span class="slider"><input type="range" id="baseCut" min="0" max=".8" step=".01" value=".12"><span class="readout" id="baseCutValue" aria-hidden="true">12%</span></span></label>
+<label><span data-en="Gate floor (dB)">音量ゲート下限 (dB)</span><span class="slider"><input type="range" id="gateMinDb" min="-120" max="0" step="1" value="-60"><span class="readout" id="gateMinDbValue" aria-hidden="true">-60</span></span></label>
+<label><span data-en="Gate ceiling (dB)">音量ゲート上限 (dB)</span><span class="slider"><input type="range" id="gateMaxDb" min="-60" max="12" step="1" value="-6"><span class="readout" id="gateMaxDbValue" aria-hidden="true">-6</span></span></label>
+</div></fieldset></details></div>
+<div role="tabpanel" id="analysisPanel" aria-labelledby="analysisTab" hidden>
+<fieldset><legend data-en="Frequency analysis">周波数解析</legend>
+<label><span data-en="FFT size">FFTサイズ</span><select id="fft"><option>512</option><option selected>1024</option><option>2048</option></select></label>
+<label class="wide-select"><span data-en="Internal analysis bands">内部解析バー数</span><select id="analysisBands"><option value="0" data-en="Match displayed bars">表示本数に合わせる</option><option>48</option><option>64</option><option>72</option><option>80</option><option>96</option><option>112</option><option>128</option></select></label>
+<p id="bandCountHint" hidden></p>
+<label><span data-en="Gain (dB)">感度 (dB)</span><input id="gain" type="number" min="-24" max="36" value="8"></label>
+<div class="boost-controls">
+<label><span data-en="Treble boost (dB)">高域補正 (dB)</span><input type="number" id="boost" min="0" max="36" value="8"></label>
+<label><span id="boostCurveLabel" data-en="Treble boost slope">高域ブーストの傾斜</span><select id="boostCurve" aria-labelledby="boostCurveLabel">
+<option value="gentle" data-en="Gentle">なだらか</option><option value="standard" selected data-en="Standard">標準</option><option value="moderately_steep" data-en="Moderately steep">やや急</option><option value="steep" data-en="Steep">急</option>
+<option value="legacy" id="legacyBoostCurve" hidden data-en="Previous Web version">従来のWeb版</option></select></label></div>
+<label><span data-en="Frequency range">周波数範囲</span><select id="freqMode"><option value="manual" data-en="Manual">手動</option><option value="auto" selected data-en="Auto">自動</option></select></label>
+<p id="freqHint" role="status"></p>
+<label><span data-en="Low limit (Hz)">下限 (Hz)</span><input type="number" id="minHz" min="20" max="1000" step="1" value="80" required></label>
+<label><span data-en="High limit (Hz)">上限 (Hz)</span><input type="number" id="maxHz" min="1000" max="12000" step="1" value="12000" required></label>
+</fieldset></div></aside>
+<section class="export-panel" data-settings aria-labelledby="exportHeading">
+<div class="heading"><h2 id="exportHeading" data-en="Export">書き出し</h2><span class="rule"></span></div>
+<fieldset class="export-fields" aria-labelledby="exportHeading">
+<label><span data-en="Canvas">キャンバス</span><select id="size"><option value="small" data-en="Rectangle only">矩形のみ</option><option value="full" data-en="Place on canvas">キャンバスに配置</option></select></label>
+<label><span data-en="Quality (CQP)">品質 (CQP)</span><select id="videoQuantizer" aria-describedby="cqpHint"><option selected>18</option><option>20</option><option>23</option><option>26</option></select></label>
+<label class="check"><input id="pair" type="checkbox"><span data-en="Export matching matte">マットも書き出す</span></label>
+<button id="export" class="primary" data-en="Export MP4" disabled>MP4を書き出す</button></fieldset>
+<span hidden id="cqpHint" data-en="Lower values preserve more detail. Higher values generally produce smaller files.">小さい値ほど細部を保ちます。大きい値ほどファイル容量を抑えられます。</span>
+<div class="cancel" hidden id="actions"><button id="partial" data-en="Keep partial">途中まで保存</button><button id="discard" data-en="Discard">破棄して停止</button></div>
+<output id="progress" role="status"></output><div id="downloads" aria-label="ダウンロード / Downloads"></div></section></main>
+<footer class="app-footer"><a href="manual.html" target="_blank" rel="noopener" data-en="User manual (Japanese)">ユーザーマニュアル</a><span>v1.0.0 · © 2026 cityedge</span><a href="LICENSE.txt" target="_blank" rel="noopener">MIT License</a></footer>
+<script src="src/worker-library.js"></script><script src="src/spectrum.js"></script><script src="src/demo-audio.js"></script><script src="src/demo-preview.js"></script><script src="src/mp3-timing.js"></script><script src="src/media-worker.js"></script><script src="src/download-store.js"></script><script src="src/motion-profiles.js"></script><script src="src/layout-preferences.js"></script><script src="src/presets.js"></script><script src="src/studio.js"></script></body></html>
